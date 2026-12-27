@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#000000" />
+  <title>HoaDriver | Ride Confirmed</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="8034.jpg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0b0d;
+      color: #f4f4f5;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .route-dash {
+      stroke-dasharray: 8 6;
+      animation: dashMove 1.4s linear infinite;
+    }
+    @keyframes dashMove {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 18px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .arrived-pulse {
+      animation: pulseRing 2s infinite;
+    }
+    .glass-card {
+      background: rgba(24, 24, 27, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start pb-12">
+
+  <!-- Top App Bar -->
+  <header class="w-full max-w-md sticky top-0 z-30 bg-black/90 backdrop-blur-md border-b border-zinc-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-white text-black font-extrabold flex items-center justify-center text-sm tracking-tight">HD</div>
+      <div>
+        <h1 class="text-base font-bold leading-tight text-white">HoaDriver</h1>
+        <p class="text-[11px] text-zinc-400">Ride Confirmed &bull; HoaDrivers</p>
+      </div>
+    </div>
+    <button id="toggleDriverBtn" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 transition">
+      Driver Mode
+    </button>
+  </header>
+
+  <main class="w-full max-w-md px-4 pt-4 space-y-4">
+
+    <!-- Arrival Alert Banner (hidden until driver triggers it) -->
+    <div id="arrivalBanner" class="hidden rounded-2xl bg-emerald-600 text-white p-4 shadow-xl arrived-pulse">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl">🚗</div>
+        <div class="flex-1">
+          <h2 class="font-extrabold text-base leading-tight">Hoa has arrived!</h2>
+          <p class="text-xs text-emerald-100 mt-0.5">Fiat Topolino (CB19) is waiting outside Svens House, Mamer.</p>
+        </div>
+      </div>
+      <button id="dismissArrivalBtn" class="mt-3 w-full py-2 rounded-xl bg-black/25 hover:bg-black/35 text-xs font-bold transition">
+        Got it — I'm coming out!
+      </button>
+    </div>
+
+    <!-- Interactive Route Map -->
+    <div class="rounded-2xl overflow-hidden border border-zinc-800 bg-zinc-900 shadow-lg relative">
+      <svg viewBox="0 0 400 210" class="w-full h-auto block bg-[#161922]">
+        <!-- Subtle map grid/roads -->
+        <path d="M0 55 L400 35 M0 120 L400 145 M0 180 L400 160 M85 0 L65 210 M210 0 L195 210 M325 0 L340 210" stroke="#242938" stroke-width="6" fill="none"/>
+        <circle cx="90" cy="145" r="55" fill="#1b2a24" opacity="0.55"/>
+        <circle cx="330" cy="65" r="45" fill="#1b2a24" opacity="0.45"/>
+        <!-- A6 Highway Route -->
+        <path d="M68 152 Q 195 108, 326 62" stroke="#10b981" stroke-width="5" stroke-linecap="round" fill="none" opacity="0.35"/>
+        <path d="M68 152 Q 195 108, 326 62" stroke="#34d399" stroke-width="3" stroke-linecap="round" fill="none" class="route-dash"/>
+        <!-- Highway Label -->
+        <rect x="165" y="96" width="76" height="20" rx="6" fill="#09090b" stroke="#27272a"/>
+        <text x="203" y="110" text-anchor="middle" fill="#a1a1aa" font-size="10" font-weight="600">A6 Highway</text>
+        <!-- Pickup Dot -->
+        <circle cx="68" cy="152" r="9" fill="#000" stroke="#34d399" stroke-width="3"/>
+        <text x="68" y="177" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Svens House</text>
+        <text x="68" y="190" text-anchor="middle" fill="#a1a1aa" font-size="9">Mamer, Luxembourg</text>
+        <!-- Destination Square -->
+        <rect x="319" y="55" width="14" height="14" rx="2" fill="#000" stroke="#fff" stroke-width="3"/>
+        <text x="326" y="37" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">Kinepolis</text>
+        <text x="326" y="49" text-anchor="middle" fill="#a1a1aa" font-size="9">Kirchberg Cinema</text>
+      </svg>
+      <div class="absolute top-3 left-3 bg-black/75 backdrop-blur px-2.5 py-1 rounded-full text-[11px] font-semibold text-zinc-200 border border-zinc-700/80">
+        ETA 19:25 &bull; 20 min ride
+      </div>
+      <div class="absolute bottom-3 right-3 bg-black/75 backdrop-blur px-2.5 py-1 rounded-full text-[11px] font-semibold text-emerald-400 border border-zinc-700/80">
+        45 km/h max speed
+      </div>
+    </div>
+
+    <!-- Driver Card -->
+    <div class="glass-card rounded-2xl p-4 shadow-lg">
+      <div class="flex items-center gap-3.5">
+        <div class="relative shrink-0">
+          <img id="driverAvatar" src="8034.jpg" alt="Hoa Britz Lyam"
+               onerror="this.style.display='none'; document.getElementById('avatarFallback').style.display='flex';"
+               class="w-16 h-16 rounded-full object-cover border-2 border-zinc-700 bg-zinc-800" />
+          <div id="avatarFallback" style="display:none;" class="w-16 h-16 rounded-full bg-zinc-800 border-2 border-zinc-700 items-center justify-center font-extrabold text-lg text-white">
+            HBL
+          </div>
+          <span class="absolute -bottom-1 -right-1 bg-zinc-900 border border-zinc-700 text-[10px] font-bold px-1.5 py-0.5 rounded-full text-amber-400">
+            4.95 ★
+          </span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-extrabold text-white truncate">Hoa Britz Lyam</h2>
+            <span class="text-xs font-extrabold tracking-wider bg-zinc-100 text-black px-2 py-0.5 rounded">CB19</span>
+          </div>
+          <p class="text-xs text-amber-400 font-medium mt-0.5">🏆 Certified Topolino Pilot</p>
+          <p class="text-xs text-zinc-400 mt-0.5">Fiat Topolino &bull; HoaDrivers</p>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-3 gap-2 mt-4">
+        <button onclick="showToast('Calling Hoa... he is probably revving the Topolino at 45 km/h.')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+          📞 Call Hoa
+        </button>
+        <button onclick="showToast('Message sent: &quot;Don\'t be late!&quot;')" class="py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
+          💬 Message
+        </button>
+        <button id="enableAlertsBtn" class="py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition">
+          🔔 Alerts
+        </button>
+      </div>
+    </div>
+
+    <!-- Trip Details Card -->
+    <div class="glass-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Booking Summary</h3>
+        <span class="text-[11px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded-full">Confirmed</span>
+      </div>
+
+      <div class="space-y-2.5 text-sm">
+        <div class="flex justify-between gap-4">
+          <span class="text-zinc-400">Date</span>
+          <span class="font-semibold text-right">Sunday, December 27, 2026</span>
+        </div>
+        <div class="flex justify-between gap-4">
+          <span class="text-zinc-400">Pickup Time</span>
+          <span class="font-semibold text-right">19:05 (7:05 PM)</span>
+        </div>
+        <div class="flex justify-between gap-4">
+          <span class="text-zinc-400">Est. Arrival</span>
+          <span class="font-semibold text-right">19:25 (7:25 PM)</span>
+        </div>
+        <div class="border-t border-zinc-800 pt-2.5 flex justify-between gap-4">
+          <span class="text-zinc-400">Pickup</span>
+          <span class="font-semibold text-right">Svens House, Mamer, Luxembourg</span>
+        </div>
+        <div class="flex justify-between gap-4">
+          <span class="text-zinc-400">Destination</span>
+          <span class="font-semibold text-right">Kinepolis Kirchberg, 45 Ave John F. Kennedy, 1855 Luxembourg</span>
+        </div>
+        <div class="border-t border-zinc-800 pt-2.5 flex justify-between gap-4">
+          <span class="text-zinc-400">Service</span>
+          <span class="font-semibold text-right">HoaDrivers</span>
+        </div>
+        <div class="flex justify-between gap-4">
+          <span class="text-zinc-400">Estimated Fare</span>
+          <span class="font-extrabold text-emerald-400 text-right">Free</span>
+        </div>
+      </div>
+
+      <button id="copyReceiptBtn" class="w-full mt-2 py-3 rounded-xl bg-white hover:bg-zinc-200 text-black font-bold text-sm transition">
+        Share Trip Receipt
+      </button>
+    </div>
+
+    <!-- Driver Control Panel (hidden by default) -->
+    <div id="driverPanel" class="hidden glass-card rounded-2xl p-4 border-emerald-500/40 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-emerald-400">Driver Control Panel</h3>
+          <p class="text-[11px] text-zinc-400">Send a live arrival alert to Sven's screen.</p>
+        </div>
+        <button id="closeDriverBtn" class="text-xs text-zinc-400 hover:text-white">Close</button>
+      </div>
+      <button id="notifyArrivedBtn" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm shadow-lg transition">
+        🚨 I'm Here! Notify Sven
+      </button>
+      <button id="resetArrivedBtn" class="w-full py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold text-xs transition">
+        Reset Alert Status
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-zinc-900 border border-zinc-700 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 z-50 whitespace-nowrap"></div>
+
+  <script>
+    const receiptText = `Sunday, December 27, 2026
+
+Hi,
+
+Here are the details for your upcoming HoaDriver ride.
+
+Booking Summary
+----------------------------------------
+Date: Sunday, December 27, 2026
+Pickup Time: 19:05 (7:05 PM)
+Status: Confirmed
+
+Route
+----------------------------------------
+Pickup: Svens House, Mamer, Luxembourg
+Destination: Kinepolis Kirchberg, 45 Avenue John F. Kennedy, 1855 Luxembourg
+
+Driver & Vehicle Details
+----------------------------------------
+Driver Name: Hoa Britz Lyam
+Vehicle: Fiat Topolino
+License Plate: CB19
+Driver Rating: 4.95 ★
+
+Trip Details
+----------------------------------------
+Estimated Arrival at Destination: 19:25 (7:25 PM)
+Service: HoaDrivers
+Estimated Fare: Free
+
+Thank you for riding with HoaDrivers`;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2800);
+    }
+
+    document.getElementById('copyReceiptBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText(receiptText)
+        .then(() => showToast('Trip receipt copied to clipboard!'))
+        .catch(() => showToast('Could not copy automatically.'));
+    });
+
+    const driverPanel = document.getElementById('driverPanel');
+    const arrivalBanner = document.getElementById('arrivalBanner');
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('driver') === '1') {
+      driverPanel.classList.remove('hidden');
+    }
+
+    document.getElementById('toggleDriverBtn').addEventListener('click', () => {
+      driverPanel.classList.toggle('hidden');
+    });
+    document.getElementById('closeDriverBtn').addEventListener('click', () => {
+      driverPanel.classList.add('hidden');
+    });
+
+    function triggerArrivalUI() {
+      arrivalBanner.classList.remove('hidden');
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('HoaDriver — Hoa has arrived!', {
+          body: 'Fiat Topolino (CB19) is waiting outside Svens House, Mamer.',
+          icon: '8034.jpg'
+        });
+      }
+      showToast('Arrival alert sent!');
+    }
+
+    document.getElementById('enableAlertsBtn').addEventListener('click', async () => {
+      if (!('Notification' in window)) {
+        showToast('Notifications not supported on this browser.');
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      showToast(perm === 'granted' ? 'Alerts enabled!' : 'Notifications blocked.');
+    });
+
+    document.getElementById('notifyArrivedBtn').addEventListener('click', () => {
+      localStorage.setItem('hoadriver_arrived', 'true');
+      triggerArrivalUI();
+    });
+
+    document.getElementById('resetArrivedBtn').addEventListener('click', () => {
+      localStorage.removeItem('hoadriver_arrived');
+      arrivalBanner.classList.add('hidden');
+      showToast('Alert status reset.');
+    });
+
+    document.getElementById('dismissArrivalBtn').addEventListener('click', () => {
+      arrivalBanner.classList.add('hidden');
+    });
+
+    if (localStorage.getItem('hoadriver_arrived') === 'true') {
+      arrivalBanner.classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
